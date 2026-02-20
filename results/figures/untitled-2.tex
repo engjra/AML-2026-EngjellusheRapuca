@@ -1,0 +1,205 @@
+\documentclass[12pt,a4paper]{article}
+
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{geometry}
+\usepackage{setspace}
+\usepackage{float}
+\usepackage{microtype}
+\usepackage{pdfpages}
+
+
+
+
+\geometry{margin=2.5cm}
+\onehalfspacing
+
+\title{Supervised and Unsupervised Learning on the Iris Dataset: A Comparative Study}
+\author{Machine Learning Project Report \\ WT 2025/2026}
+\date{}
+
+\graphicspath{{results/figures/}}
+
+\begin{document}
+\maketitle
+
+\section*{Abstract}
+This report presents a rigorous experimental investigation of supervised classification and unsupervised clustering on the Iris dataset. Three classifiers Support Vector Machine (SVM), Random Forest, and AdaBoost were evaluated using Leave-One-Out Cross-Validation (LOOCV) under multiple feature configurations. In parallel, DBSCAN clustering was applied without class labels and later compared with ground truth structure. Linear Discriminant Analysis (LDA) and Random Forest feature importance were used to interpret feature relevance. Results demonstrate near perfect classification when using all features or petal-only features, while a substantial degradation occurs when only sepal features are used. DBSCAN identifies two dominant clusters with moderate agreement with true labels. All preprocessing and model selection were conducted strictly inside the cross-validation loop to prevent data leakage.
+
+\section{Discriminant Functions for the Normal Density}
+The discriminant function for two classes was derived analytically for the test sets
+\[
+A = \begin{bmatrix}2 & 2 & 4 & 4 \\ 6 & 0 & 6 & 0\end{bmatrix}, \quad
+B = \begin{bmatrix}8 & 8 & 10 & 10 \\ 2 & 4 & 2 & 4\end{bmatrix}.
+\]
+The handwritten derivation is provided in Appendix~A. For validation and visualization, Linear Discriminant Analysis was applied computationally.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.65\textwidth]{discriminant_AB.png}
+\caption{Discriminant function for classes A and B showing class means, connecting direction, and LDA projection axis.}
+\end{figure}
+
+The visualization confirms the analytical derivation: the discriminant axis aligns with the direction connecting class centroids and provides clear separation between the two distributions.
+
+\section{Introduction}
+The Iris dataset is a classical benchmark in statistical learning and pattern recognition, consisting of measurements from three iris species: setosa, versicolor, and virginica. This study aims to compare supervised classification models, analyse the effect of feature reduction, and investigate unsupervised clustering without label information. A strict experimental protocol is followed to eliminate data leakage by embedding preprocessing and model selection entirely within the validation procedure.
+
+To support a reliable comparison between supervised and unsupervised approaches, the dataset characteristics and preprocessing pipeline are described in the following section.
+
+\section{Dataset and Preprocessing}
+The dataset contains 15 samples described by four numeric attributes: sepal length, sepal width, petal length, and petal width. All features were standardized using zero-mean, unit-variance scaling. Scaling was performed independently within each cross-validation fold. For clustering experiments, class labels were excluded from the feature matrix and used only for post-hoc evaluation.
+
+Having established the dataset and preprocessing strategy, the methodological framework used for model evaluation and parameter tuning is presented next.
+
+\section{Methodology}
+
+\subsection{Cross-Validation and Hyperparameter Optimization}
+LOOCV was employed to obtain an unbiased estimate of classification performance. In each iteration, one observation is held out for testing while the remaining samples are used for training. Hyperparameters were optimized via grid search embedded within the cross-validation pipeline. Both linear and radial basis function kernels were evaluated for SVM, while Random Forest and AdaBoost parameters were systematically tuned.
+
+\subsection{Feature Configurations and Clustering}
+Three feature configurations were analysed: (i) all features, (ii) petal features only, and (iii) sepal features only. DBSCAN clustering was performed on standardized data, and multiple parameter combinations were evaluated. The configuration maximizing the silhouette score was selected. Cluster structures were visualized in PCA space.
+
+The experimental framework described above was then used to conduct the classification and clustering experiments. The empirical findings are presented in the following section.
+
+\section{Experimental Results}
+
+This section reports quantitative performance and visual analysis across all experimental settings, highlighting the influence of feature selection on classification accuracy and clustering structure.
+
+\subsection{Accuracy Comparison}
+
+To provide a compact overview of classification performance across different feature configurations, Table~\ref{tab:accuracy} summarises the LOOCV accuracies obtained for all models.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lccc}
+\toprule
+Model & All Features & Petal Only & Sepal Only \\
+\midrule
+SVM & 1.000 & 1.000 & 0.4667 \\
+Random Forest & 1.000 & 1.000 & 0.6000 \\
+AdaBoost & 0.9333 & 0.9333 & 0.5333 \\
+\bottomrule
+\end{tabular}
+\caption{LOOCV accuracy comparison across different feature configurations.}
+\label{tab:accuracy}
+\end{table}
+
+The table confirms the dominant role of petal features. Using only petal length and width preserves full classification performance for SVM and Random Forest, while the exclusion of petal features leads to a substantial drop in accuracy.
+
+
+\subsection{Classification Using All Features}
+SVM and Random Forest achieved perfect LOOCV accuracy, while AdaBoost produced a single misclassification between versicolor and virginica.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\textwidth]{svm_cm_all_4.png}
+\caption{SVM confusion matrix using all features.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\textwidth]{randomforest_cm_all_4.png}
+\caption{Random Forest confusion matrix using all features.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\textwidth]{adaboost_cm_all_4.png}
+\caption{AdaBoost confusion matrix with one virginica misclassified as versicolor.}
+\end{figure}
+
+\subsection{Petal Features Only}
+Using only petal features, SVM and Random Forest again achieved perfect accuracy. AdaBoost repeated the same single error, confirming the dominant discriminative power of petal measurements.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\textwidth]{svm_cm_petal_2.png}
+\caption{SVM confusion matrix using petal features only.}
+\end{figure}
+
+\subsection{Sepal Features Only}
+Performance decreased markedly. Setosa remained separable, whereas versicolor and virginica showed substantial overlap.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\textwidth]{svm_cm_sepal_2.png}
+\caption{SVM confusion matrix using sepal features only.}
+\end{figure}
+
+To better understand the contribution of individual variables, feature importance and discriminant analysis are examined next.
+
+\subsection{Feature Importance}
+Random Forest importance scores indicate that petal length and petal width dominate classification performance.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\textwidth]{feature_importance.png}
+\caption{Random Forest feature importance across all four features.}
+\end{figure}
+
+\subsection{Linear Discriminant Analysis}
+LDA applied to two classes confirms the strong separability provided by petal features.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\textwidth]{lda_discriminant_plot.png}
+\caption{LDA projection showing class centroids and discriminant direction.}
+\end{figure}
+
+While the previous results rely on labelled data, the following experiment explores whether intrinsic structure can be discovered without supervision.
+
+\subsection{DBSCAN Clustering}
+The optimal DBSCAN configuration produced two clusters with no noise. The silhouette score indicates moderate cluster cohesion, and alignment with true labels is partial.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\textwidth]{dbscan_pca_eps1.6_mins3.png}
+\caption{DBSCAN clustering in PCA space (best configuration).}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\textwidth]{dbscan_pca_eps1.3_mins3.png}
+\caption{DBSCAN clustering under a smaller epsilon parameter.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\textwidth]{dbscan_pca_eps1.9_mins3.png}
+\caption{DBSCAN clustering under a larger epsilon parameter.}
+\end{figure}
+
+\section{Discussion}
+The experiments reveal that petal features contain the majority of discriminative information. Sepal-only features produce significant confusion between versicolor and virginica. The recurring AdaBoost error reflects the limited representational capacity of decision stumps. DBSCAN successfully captures the primary separation between setosa and non-setosa without supervision, although it does not fully recover the three-class structure.
+
+\section{Conclusion}
+Petal features alone are sufficient for near-perfect classification, whereas sepal features alone are inadequate. Supervised models achieve almost perfect accuracy, while DBSCAN uncovers meaningful but incomplete structure. Feature importance and discriminant analysis provide consistent interpretation of these findings.
+
+\section{Software Environment}
+Python 3.13.0 \\
+NumPy 2.1.3, Pandas 2.2.3, scikit-learn 1.6.1, Matplotlib 3.10.0, ReportLab 4.4.10 \\
+macOS Sequoia 15.7.4 (arm64)
+
+
+\appendix
+\section{Handwritten Analytical Derivation}
+
+For completeness, the full handwritten derivation of the discriminant
+function is provided below.
+
+\includepdf[
+    pages=-,
+    width=\textwidth,
+    keepaspectratio,
+    pagecommand={}
+]{AML-2026-EngjellusheRapuca.pdf}
+
+\section*{References}
+
+Fisher, R. A. (1936). The use of multiple measurements in taxonomic problems. \textit{Annals of Eugenics}, 7(2), 179--188.
+
+Pedregosa, F., Varoquaux, G., Gramfort, A., Michel, V., Thirion, B., Grisel, O., Blondel, M., Prettenhofer, P., Weiss, R., Dubourg, V., Vanderplas, J., Passos, A., Cournapeau, D., Brucher, M., Perrot, M., and Duchesnay, E. (2011). Scikit-learn: Machine Learning in Python. \textit{Journal of Machine Learning Research}, 12, 2825--2830.
+
+\end{document}
